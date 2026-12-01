@@ -173,8 +173,10 @@ Prerequisites: Python 3.9+, a Snowflake account with the raw data loaded by Airb
 git clone https://github.com/amramgad8/SafeRoute-Data-Pipeline.git
 cd SafeRoute-Data-Pipeline
 
+# Python dependencies (dbt, Dagster, dagster-dbt)
+pip install -r requirements.txt
+
 # dbt models
-pip install dbt-snowflake
 cd dbt_project
 dbt build
 

@@ -1,0 +1,6 @@
+# Unpinned on purpose: pin after a successful local run (pip freeze) if you need exact reproducibility.
+dbt-snowflake
+dagster
+dagster-dbt
+dagster-webserver
+requests
