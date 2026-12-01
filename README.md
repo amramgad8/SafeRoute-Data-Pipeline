@@ -1,127 +1,44 @@
-# 🚦 SafeRoute: US Traffic Accidents Data Pipeline
+<div align="center">
 
-![Snowflake](https://img.shields.io/badge/Snowflake-Computed-blue?style=for-the-badge\&logo=snowflake)
-![dbt](https://img.shields.io/badge/dbt-Transformation-orange?style=for-the-badge\&logo=dbt)
-![Dagster](https://img.shields.io/badge/Dagster-Orchestration-gray?style=for-the-badge\&logo=dagster)
-![Airbyte](https://img.shields.io/badge/Airbyte-Ingestion-purple?style=for-the-badge\&logo=airbyte)
-![Power BI](https://img.shields.io/badge/PowerBI-Visualization-F2C811?style=for-the-badge\&logo=powerbi)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/header-dark.svg">
+  <img src=".github/readme/header-light.svg" width="100%" alt="Project header">
+</picture>
 
-> **A comprehensive, automated data engineering solution to analyze 7.7 million US traffic accidents (2016–2023), transforming raw unstructured logs into actionable intelligence.**
+<sub><a href="#overview">Overview</a> · <a href="#architecture">Architecture</a> · <a href="#data-model">Data model</a> · <a href="#engineering-highlights">Engineering</a> · <a href="#dashboards">Dashboards</a> · <a href="#run-locally">Run locally</a></sub>
 
----
+</div>
 
-## 📌 Table of Contents
+## Overview
 
-1. [Business Problem & Context](#-business-problem--context)
-2. [Project Objectives](#-project-objectives)
-3. [Dataset Overview](#-dataset-overview)
-4. [Solution Architecture](#-solution-architecture)
-5. [Tech Stack](#-tech-stack)
-6. [Engineering & Data Modeling](#-engineering--data-modeling)
-7. [Optimization, Quality & Testing](#-optimization-quality--testing-highlights)
-8. [Orchestration & Monitoring](#-orchestration--monitoring)
-9. [Power BI Dashboards](#-power-bi-dashboards)
-10. [Quickstart](#-quickstart)
-11. [Team](#-team)
+The United States recorded more than 7.7 million traffic accidents between 2016 and 2023. The raw logs are hard to use as they are: critical fields have gaps, data types conflict, 13 boolean road flags sit in one flat table, and weather, time and location attributes are mixed together with no analytical layer.
 
+SafeRoute turns that raw data into a clean, tested and automated analytics pipeline, so analysts and planners can answer questions about where accidents happen, when, and under which conditions.
 
----
+**Objectives**
 
-## 🔥 Business Problem & Context
+1. **Centralize** the raw accident data in Snowflake (Bronze layer).
+2. **Automate** the ELT flow with Airbyte, dbt and Dagster.
+3. **Model** the data into a star schema (Gold layer).
+4. **Visualize** accident patterns and risk indicators in Power BI.
+5. **Monitor** every run and send an email alert on failure.
 
-The United States records **over 7.7 million traffic accidents** between 2016 and 2023 — a volume that reflects not just numbers, but a persistent national challenge that affects lives, infrastructure, and the economy every single day.
-Yet despite the scale of this dataset, it remains **underutilized** because the raw data is extremely difficult to work with.
+### Dataset
 
-### **1️⃣ Human Impact — A Hidden Crisis**
+| | |
+| --- | --- |
+| Records | 7,700,000+ |
+| Coverage | 49 US states |
+| Period | 2016–2023 |
+| Source | [US Accidents dataset on Kaggle](https://www.kaggle.com/datasets/sobhanmoosavi/us-accidents) |
+| Key attributes | Location, time, weather, 13 road-feature flags, severity (1–4) |
 
-Every data point represents a real event involving people, injuries, and sometimes fatalities.
-Understanding *why* and *where* accidents happen is essential for improving public safety, emergency response, and urban planning.
-But without proper analysis, these insights remain buried.
+## Architecture
 
-### **2️⃣ Economic Burden — Billions Lost Annually**
-
-Accidents create massive economic pressure:
-
-* Traffic congestion
-* Delays in logistics and public transport
-* Road and infrastructure damages
-* Medical and emergency response costs
-
-Local and federal governments struggle to prioritize road improvements without **reliable, data-driven evidence**.
-
-### **3️⃣ Data Chaos — Rich in Volume, Poor in Usability**
-
-The raw accident logs are not designed for analysis. They suffer from:
-
-* Large gaps in critical fields
-* Conflicting and inconsistent data types
-* 13+ scattered boolean infrastructure flags
-* Weather, time, and location attributes mixed in one flat table
-* Zero semantic structure or analytical layers
-
-What could be an invaluable national safety dataset becomes nearly impossible to use “as-is.”
-
----
-
-### **➡️ The Core Challenge**
-
-There is **a gap between the raw data and actionable understanding**.
-Government agencies, analysts, and urban planners need **clean, structured, trustworthy insights**, not millions of disconnected rows.
-
----
-
-### **🎯 Our Goal**
-
-**Transform messy, unstructured accident logs into a clean, reliable, analytics-ready pipeline** — enabling evidence-based decisions that can:
-
-* Improve road safety
-* Reduce economic losses
-* Identify high-risk areas
-* Understand weather and infrastructure impacts
-
-This project closes the gap between *data abundance* and *insight scarcity*.
-
----
-
-## 🎯 Project Objectives
-
-1. **Centralize** — Collect all raw accident data into Snowflake (Bronze Layer).
-2. **Automate** — Build a full automated ELT pipeline using Airbyte, dbt, and Dagster.
-3. **Transform** — Clean, standardize, and model the data into a Star Schema (Gold Layer).
-4. **Visualize** — Create dashboards that reveal accident patterns & risk indicators.
-5. **Monitor** — Detect failures instantly & trigger email alerts in real time.
-
----
-
-## 📊 Dataset Overview
-
-**Volume:** 7,700,000+ accident records
-**Coverage:** 49 states
-**Timeline:** 2016–2023
-**Source:** [US Accidents Dataset on Kaggle](https://www.kaggle.com/datasets/sobhanmoosavi/us-accidents)
-### 📌 Key Attributes
-
-| Category          | Description                                                            |
-| ----------------- | ---------------------------------------------------------------------- |
-| **Location**      | Latitude, Longitude, City, County, State                               |
-| **Time**          | Start/End time, Duration, Part of day                                  |
-| **Weather**       | Condition, Visibility, Wind Speed, Precipitation                       |
-| **Road Features** | Traffic Signal, Junction, Bump, Crossing (13 boolean flags → Junk Dim) |
-| **Severity**      | Levels 1 → 4                                                           |
-
----
-
-## 🏗 Solution Architecture
-
-The pipeline follows the **Medallion Architecture** (Bronze → Silver → Gold).
-
-### **Mermaid Architecture Diagram**
+The pipeline follows the Medallion architecture (Bronze, Silver, Gold). Dagster triggers the Airbyte sync, runs the dbt models and refreshes the Power BI dataset.
 
 ```mermaid
 graph LR
-    %% =========================
-    %% NODES & SUBGRAPHS
-    %% =========================
     subgraph Source
         S3[(AWS S3\nRaw Files)]
     end
@@ -130,7 +47,7 @@ graph LR
         Airbyte[Airbyte\nCloud]
     end
 
-    subgraph "Snowflake DWH\n(Medallion)"
+    subgraph "Snowflake DWH (Medallion)"
         Bronze[(Bronze\nRaw)]
         Silver[(Silver\nClean)]
         Gold[(Gold\nStar Schema)]
@@ -144,12 +61,9 @@ graph LR
     subgraph "Orchestration & Control"
         Dagster[Dagster]
         dbtCore[dbt Core]
-        Email[(Email / Alerts)]
+        Email[(Email Alerts)]
     end
 
-    %% =========================
-    %% DATA FLOW (EL + DWH + BI)
-    %% =========================
     S3 -->|Sync EL| Airbyte
     Airbyte -->|Load| Bronze
     Bronze -->|Clean & Cast| Silver
@@ -157,28 +71,21 @@ graph LR
     Gold -->|Publish Models| PowerBI
     PowerBI -->|Insights| DecisionMakers
 
-    %% =========================
-    %% ORCHESTRATION / CONTROL
-    %% =========================
     Dagster -->|Trigger EL| Airbyte
     Dagster -->|Run Models| dbtCore
     Dagster -->|Refresh Dashboards| PowerBI
     Dagster -.->|Alert on Failure| Email
 
-    %% dbt يتحكم في التحويلات بين الطبقات
     dbtCore -.Transforms.-> Bronze
     dbtCore -.Transforms.-> Silver
     dbtCore -.Transforms.-> Gold
 
-    %% =========================
-    %% STYLES
-    %% =========================
-    classDef source       fill:#FFE0B2,stroke:#EF6C00,stroke-width:2px,color:#000;
-    classDef ingestion    fill:#E1F5FE,stroke:#0277BD,stroke-width:2px,color:#000;
-    classDef dwh          fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000;
-    classDef bi           fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#000;
+    classDef source fill:#FFE0B2,stroke:#EF6C00,stroke-width:2px,color:#000;
+    classDef ingestion fill:#E1F5FE,stroke:#0277BD,stroke-width:2px,color:#000;
+    classDef dwh fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000;
+    classDef bi fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#000;
     classDef orchestration fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#000;
-    classDef external     fill:#F3E5F5,stroke:#6A1B9A,stroke-dasharray:3 3,color:#000;
+    classDef external fill:#F3E5F5,stroke:#6A1B9A,stroke-dasharray:3 3,color:#000;
 
     class S3 source;
     class Airbyte ingestion;
@@ -186,167 +93,101 @@ graph LR
     class PowerBI,DecisionMakers bi;
     class Dagster,dbtCore orchestration;
     class Email external;
-
 ```
 
-### **Static Architecture**
+<details>
+<summary>Static version of the diagram</summary>
 
-![Architecture](assets/Data_flow_3.png)
+<img src="assets/Data_flow_3.png" width="100%" alt="Architecture diagram">
 
----
+</details>
 
-## 🧰 Tech Stack
+### Tech stack
 
-| Component           | Technology    | Function                             |
-| ------------------- | ------------- | ------------------------------------ |
-| **Storage**         | AWS S3        | Stores raw CSV files                 |
-| **Ingestion**       | Airbyte Cloud | Syncs S3 data → Snowflake            |
-| **Warehouse**       | Snowflake     | Stores Bronze → Silver → Gold layers |
-| **Transformations** | dbt Core      | Cleaning, modeling, testing          |
-| **Orchestration**   | Dagster       | Automates ELT workflow & alerts      |
-| **Visualization**   | Power BI      | Dashboards & analytics               |
-| **Alerting**        | SMTP Email    | Sends pipeline failure alerts        |
+| Layer | Technology | Role |
+| --- | --- | --- |
+| Storage | AWS S3 | Raw CSV files |
+| Ingestion | Airbyte Cloud | Syncs S3 data into Snowflake |
+| Warehouse | Snowflake | Bronze, Silver and Gold layers |
+| Transformation | dbt Core | Cleaning, modeling and testing |
+| Orchestration | Dagster | Automates the ELT workflow and alerts |
+| Visualization | Power BI | Dashboards and analytics |
+| Alerting | SMTP email | Pipeline failure notifications |
 
----
+## Data model
 
-## 🧠 Engineering & Data Modeling
+<img src="assets/Star_Shcema_model.png" width="100%" alt="Star schema">
 
-### ⭐ Star Schema (Gold Layer)
+| Table | Content |
+| --- | --- |
+| `FACT_ACCIDENTS` | Duration, severity and distance measures |
+| `DIM_LOCATION` | City, county, state and geospatial point |
+| `DIM_WEATHER` | Rain, fog, visibility and wind |
+| `DIM_TIME` | Hour, minute and part of day |
+| `DIM_DATE` | Calendar attributes |
+| `DIM_ROAD_CONFIG` | Junk dimension combining the 13 boolean road flags |
 
-![Star Schema](assets/Star_Shcema_model.png)
+## Engineering highlights
 
-* **FACT_ACCIDENTS**: metrics like duration, severity, distance
-* **DIM_LOCATION**: city, county, state, geospatial point
-* **DIM_WEATHER**: rain, fog, visibility, wind
-* **DIM_TIME**: hour, minute, part_of_day
-* **DIM_DATE**: calendar attributes
-* **DIM_ROAD_CONFIG**: junk dimension (13 boolean fields combined)
-
----
-
-## 🔧 Optimization, Quality & Testing Highlights
-
-### ✔️ 1. MD5 Fingerprint Key (Uniqueness Guarantee)
-
-To ensure **idempotent loads** and **no duplicate accidents**, each record gets a unique, stable key:
+**Stable unique key.** Each accident gets an MD5 fingerprint, so reloads never create duplicates, even across runs and years.
 
 ```
 MD5(Start_Time + Latitude + Longitude + Description)
 ```
 
-This prevents duplication even across different ETL runs and years.
+**Snowflake clustering** on `Start_Date`, `State` and `GeoPoint` reduces micro-partition scans and speeds up geospatial and timeline filters in the dashboards.
 
----
+**dbt tests.** `not_null` on natural keys, `unique` on surrogate keys, `relationships` between the fact and its dimensions, and a custom rule that `End_Time` must be later than `Start_Time`.
 
-### ✔️ 2. Snowflake Clustering
+<img src="assets/dbt%20Lineage%20Graph.png" width="100%" alt="dbt lineage graph">
 
-To speed up dashboard queries:
+### Orchestration and monitoring
 
-* **Cluster Keys:**
+Dagster runs the whole pipeline, refreshes the Power BI dataset when the models finish, and emails the team if any step fails.
 
-  * `Start_Date`
-  * `State`
-  * `GeoPoint`
+<table>
+<tr>
+<td width="62%"><img src="assets/trigger_powerbi_refresh.png" alt="Dagster triggering a Power BI refresh"></td>
+<td width="38%"><img src="assets/dagster_alert_email.jpg" alt="Dagster failure alert email"></td>
+</tr>
+</table>
 
-Result:
-🔹 Reduced micro-partition scans
-🔹 Faster geospatial and timeline filtering
-🔹 Faster BI reporting
+## Dashboards
 
----
+**General overview**
 
-### ✔️ 3. dbt Testing & Quality Checks
+<img src="assets/General_Statistics_dashboard.png" width="100%" alt="General statistics dashboard">
 
-* **not_null** tests for all natural keys
-* **unique** on surrogate keys
-* **relationships** between FACT + DIMs
-* Custom quality rule:
+<table>
+<tr>
+<td width="50%"><b>Weather impact</b><br><img src="assets/Weather_Statistics_dashboard.png" alt="Weather dashboard"></td>
+<td width="50%"><b>Road infrastructure</b><br><img src="assets/Road_Statistics_dashboard.png" alt="Road statistics dashboard"></td>
+</tr>
+</table>
 
-```
-End_Time must always be greater than Start_Time
-```
+## Run locally
 
----
-
-### ✔️ 4. dbt Lineage Graph
-
-![dbt Lineage](assets/dbt%20Lineage%20Graph.png)
-
----
-
-## ⚙ Orchestration & Monitoring
-
-Dagster runs and monitors the entire pipeline.
-
-### **✔️ Triggering Power BI Refresh**
-
-<p align="left">
-  <img src="assets/trigger_powerbi_refresh.png" width="800">
-</p>
-
----
-
-### 🚨 Email Alerting System (Failure Detection)
-
-If any step fails, Dagster instantly sends an automatic email.
-
-<p align="left">
-  <img src="assets/dagster_alert_email.jpg" width="400">
-</p>
-
-
----
-
-# 📈 Power BI Dashboards
-
-## 1️⃣ General Overview
-
-![General Dashboard](assets/General_Statistics_dashboard.png)
-
-## 2️⃣ Weather Impact
-
-![Weather Dashboard](assets/Weather_Statistics_dashboard.png)
-
-## 3️⃣ Road Infrastructure Statistics
-
-![Road Dashboard](assets/Road_Statistics_dashboard.png)
-
----
-
-# 🚀 Quickstart
+Prerequisites: Python 3.9+, a Snowflake account with the raw data loaded by Airbyte, and a dbt profile named `us_accidents_dbt` (keep credentials outside Git).
 
 ```bash
-# Clone repository
 git clone https://github.com/amramgad8/SafeRoute-Data-Pipeline.git
 cd SafeRoute-Data-Pipeline
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Run dbt
+# dbt models
+pip install dbt-snowflake
 cd dbt_project
-dbt deps
 dbt build
 
-# Start Dagster
-cd ../orchestration
+# Dagster orchestration
+cd ../orchestration/my_pipeline
+pip install -e ".[dev]"
 dagster dev
 ```
 
----
+## Team
 
-# 👥 Team
-
-* **Amr Amgad** – Data Engineering & Cloud
-* **Abdelrahman Khaled** – Data Modeling
-* **Mark Ayman** – Analytics & Visualization
-
----
-
-# 🎉 Final Note
-
-SafeRoute delivers a *production-grade*, automated, analytics-ready data pipeline built on the Modern Data Stack.
-
-If the project inspired you, feel free to ⭐ the repo!
-
----
+| Name | Role |
+| --- | --- |
+| **Amr Amgad** | Data engineering and cloud |
+| **Abdelrahman Khaled** | Data modeling |
+| **Mark Ayman** | Analytics and visualization |
